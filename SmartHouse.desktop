@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Smart House
+Exec="/home/bencherif/JavaWorkSpace/SH/run.sh"
+Path=/home/bencherif/JavaWorkSpace/SH
+Icon=/home/bencherif/JavaWorkSpace/SH/icon.png
+Terminal=false
