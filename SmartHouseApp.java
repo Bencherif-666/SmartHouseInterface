@@ -20,6 +20,11 @@ import javafx.scene.shape.*;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+import javafx.application.Platform;
+import java.io.PrintWriter;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -31,6 +36,21 @@ import java.util.function.Supplier;
 
 /** Smart House: interface-only prototype for a Human-Machine Interface module. */
 public class SmartHouseApp extends Application {
+	
+	
+	
+	
+	
+	  public static final String PHONE_IP = "192.168.1.7"; // change to your phone's IP
+	  public static final int PHONE_PORT = 5000;
+	
+	
+	
+	
+	
+	
+	
+	
 
     // ---------- Icons (SVG paths on a 24x24 grid) ----------
     static final String HOME = "M3 11L12 3L21 11H19V21H14V15H10V21H5V11Z";
@@ -324,18 +344,42 @@ public class SmartHouseApp extends Application {
     private Node alarmBanner() {
         Label text = label("ALARM ACTIVE: test alarm (visual simulation)", "alarm-text");
         text.setGraphic(icon(WARNING, 1.3));
+
         Button stop = button("Stop alarm", null, () -> {
             alarmActive.set(false);
             toast("Alarm stopped");
             addAlert(notifySecurity.get(), "Test alarm stopped");
         });
-        HBox banner = new HBox(16, text, spacer(), stop);
+
+        Button send = button("Send to phone", null, this::sendAlarmToPhone);
+
+        HBox banner = new HBox(16, text, spacer(), send, stop);
         banner.getStyleClass().add("alarm-banner");
         banner.setAlignment(Pos.CENTER_LEFT);
         banner.visibleProperty().bind(alarmActive);
         banner.managedProperty().bind(alarmActive);
         pulseWhileAlarm(text);
         return banner;
+    }
+
+    private void sendAlarmToPhone() {
+        Thread thread = new Thread(() -> {
+            try (Socket socket = new Socket()) {
+                socket.connect(new InetSocketAddress(PHONE_IP, PHONE_PORT), 3000);
+
+                PrintWriter out = new PrintWriter(socket.getOutputStream(), true, StandardCharsets.UTF_8);
+                out.println("ALARM");
+
+                if (out.checkError()) {
+                    throw new IOException("Could not write the message");
+                }
+                Platform.runLater(() -> toast("ALARM sent"));
+            } catch (IOException e) {
+                Platform.runLater(() -> toast("Send failed: " + e.getMessage()));
+            }
+        });
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private Node alarmFrame() {
